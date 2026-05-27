@@ -1,0 +1,93 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id             Int         @id @default(autoincrement())
+  username       String      @unique
+  email          String      @unique
+  passwordHash   String
+  role           String      @default("user") // sysadmin, admin, user
+  rewardPoints   Int         @default(0)
+  createdAt      DateTime    @default(now())
+
+  addresses      Address[]
+  orders         Order[]
+  promotions     Promotion[] @relation("Referrer")
+  purchasedPromos Promotion[] @relation("Buyer")
+  products       Product[]   @relation("AddedBy")
+}
+
+model Product {
+  id          Int         @id @default(autoincrement())
+  name        String
+  price       Float
+  description String
+  imagePath   String?
+  category    String?
+  createdAt   DateTime    @default(now())
+  
+  addedBy     Int?
+  admin       User?       @relation("AddedBy", fields: [addedBy], references: [id])
+  
+  orderItems  OrderItem[]
+  promotions  Promotion[]
+}
+
+model Address {
+  id         Int      @id @default(autoincrement())
+  userId     Int
+  fullName   String
+  street     String
+  city       String
+  state      String
+  zipCode    String
+  country    String
+  phone      String
+  
+  user       User     @relation(fields: [userId], references: [id])
+  orders     Order[]
+}
+
+model Order {
+  id            Int         @id @default(autoincrement())
+  userId        Int
+  addressId     Int
+  totalAmount   Float
+  paymentStatus String      @default("Pending")
+  stripeChargeId String?
+  createdAt     DateTime    @default(now())
+  
+  user          User        @relation(fields: [userId], references: [id])
+  address       Address     @relation(fields: [addressId], references: [id])
+  items         OrderItem[]
+}
+
+model OrderItem {
+  id              Int      @id @default(autoincrement())
+  orderId         Int
+  productId       Int
+  quantity        Int      @default(1)
+  priceAtPurchase Float
+  
+  order           Order    @relation(fields: [orderId], references: [id])
+  product         Product  @relation(fields: [productId], references: [id])
+}
+
+model Promotion {
+  id            Int      @id @default(autoincrement())
+  referrerId    Int
+  buyerId       Int
+  productId     Int
+  pointsEarned  Int
+  timestamp     DateTime @default(now())
+  
+  referrer      User     @relation("Referrer", fields: [referrerId], references: [id])
+  buyer         User     @relation("Buyer", fields: [buyerId], references: [id])
+  product       Product  @relation(fields: [productId], references: [id])
+}
