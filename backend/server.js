@@ -174,7 +174,10 @@ app.get('/api/admin/stats', authenticate, requireAdmin, async (req, res) => {
   res.json({ orders, promotions, products });
 });
 
-const PORT = process.env.PORT || 5001;
-app.listen(PORT, async () => {
-  console.log(`Server running on port ${PORT}`);
-});
+if (!process.env.VERCEL) {
+  const PORT = process.env.PORT || 5001;
+  app.listen(PORT, async () => {
+    console.log(`Server running on port ${PORT}`);
+  });
+}
+module.exports = app;
